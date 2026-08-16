@@ -14,6 +14,17 @@ from openpyxl import Workbook
 from openpyxl.styles import PatternFill, Font, Border, Side, Alignment, numbers
 from openpyxl.utils import get_column_letter
 
+import unicodedata
+
+def normalizar_concepto(texto):
+    if pd.isna(texto):
+        return ""
+    texto = str(texto).upper().strip()
+    texto = texto.replace("_", " ")
+    texto = unicodedata.normalize("NFKD", texto).encode("ASCII", "ignore").decode("ASCII")
+    texto = " ".join(texto.split())
+    return texto
+
 def aplicar_formato_excel(writer, resumen, nombre_hoja, tipo_tabla="RP"):
     """
     Aplica formatos de estilo a una hoja de Excel
@@ -836,6 +847,171 @@ def cargar_datos_originales(_fuerza_actualizacion=False):
         
         return None
 
+@st.cache_data(ttl=60, show_spinner=False)
+def cargar_mensualizacion_rp():
+    """
+    Carga la mensualización de docentes RP desde las cuatro hojas del
+    archivo Excel de Drive.
+    """
+    try:
+        file_id = "1eJPfytBHFwAgDhyjZqgD9qDv4B0Caz4y"
+        url = f"https://drive.google.com/uc?export=download&id={file_id}"
+
+        hojas = [
+            "TOTAL",
+            "PRIMERA_INFANCIA",
+            "ORIENTADORES",
+            "PRIMARIA_BASICA_MEDIA"
+        ]
+
+        mensualizaciones = {}
+
+        for hoja in hojas:
+            df = pd.read_excel(url, sheet_name=hoja)
+            df.columns = [str(c).strip() for c in df.columns]
+
+            # Normalizar el nombre de la columna CONCEPTO
+            for c in list(df.columns):
+                if c.strip().upper() == "CONCEPTO":
+                    if c != "CONCEPTO":
+                        df = df.rename(columns={c: "CONCEPTO"})
+                    break
+
+            if "CONCEPTO" in df.columns:
+                df["CONCEPTO"] = df["CONCEPTO"].apply(normalizar_concepto)
+
+            mensualizaciones[hoja] = df
+
+        return mensualizaciones
+
+    except Exception as e:
+        st.error(f"Error cargando mensualización RP: {e}")
+        return {}
+
+
+def agregar_mensualizacion_rp(resumen, nombre_hoja):
+    """
+    Agrega la mensualización de la hoja correspondiente.
+
+    Para TOTAL:
+        La llave de relación es CONCEPTO.
+
+    Para PRIMERA_INFANCIA, ORIENTADORES y PRIMARIA_BASICA_MEDIA:
+        La primera columna del Excel (Unnamed: 0) contiene exactamente
+        las mismas llaves que utiliza el índice del resumen:
+        - códigos O... para las filas detalladas
+        - SUELDOS / PARAFISCALES / FOMAG / TOTAL...
+          para las filas agregadas.
+    """
+    if resumen is None or resumen.empty:
+        return resumen
+
+    mensualizacion = cargar_mensualizacion_rp()
+    if nombre_hoja not in mensualizacion:
+        return resumen
+
+    df_mes = mensualizacion[nombre_hoja].copy()
+
+    columnas_mensualizacion = [
+        "ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO",
+        "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE",
+        "PRIM VACACIONES", "DICIEMBRE", "PRIM NAVIDAD",
+        "TOTAL COSTO 2026", "DEFICIT PRIMARIO"
+    ]
+
+    columnas_existentes = [
+        c for c in columnas_mensualizacion
+        if c in df_mes.columns
+    ]
+
+    if not columnas_existentes:
+        return resumen
+
+    resultado = resumen.copy()
+
+    # ================================================================
+    # TOTAL
+    # ================================================================
+    # En la hoja TOTAL la llave es directamente CONCEPTO.
+    if nombre_hoja == "TOTAL":
+        if "CONCEPTO" not in df_mes.columns:
+            return resultado
+
+        df_mes["CONCEPTO"] = df_mes["CONCEPTO"].apply(normalizar_concepto)
+
+        mensual_por_llave = (
+            df_mes[["CONCEPTO"] + columnas_existentes]
+            .drop_duplicates(subset=["CONCEPTO"], keep="first")
+            .set_index("CONCEPTO")
+        )
+
+        llaves = pd.Series(
+            resultado.index,
+            index=resultado.index
+        ).apply(normalizar_concepto)
+
+    # ================================================================
+    # PRIMERA INFANCIA / ORIENTADORES / PBM
+    # ================================================================
+    else:
+        # El Excel tiene una primera columna "Unnamed: 0" que contiene
+        # exactamente el código o nombre de la fila resumen.
+        columna_llave = None
+
+        for candidata in ["Unnamed: 0", "CODIGO", "CÓDIGO", "Codigo", "Código"]:
+            if candidata in df_mes.columns:
+                columna_llave = candidata
+                break
+
+        # Respaldo: primera columna del Excel.
+        if columna_llave is None and len(df_mes.columns) > 0:
+            columna_llave = df_mes.columns[0]
+
+        if columna_llave is None:
+            return resultado
+
+        df_mes[columna_llave] = (
+            df_mes[columna_llave]
+            .apply(normalizar_concepto)
+        )
+
+        mensual_por_llave = (
+            df_mes[[columna_llave] + columnas_existentes]
+            .dropna(subset=[columna_llave])
+            .drop_duplicates(subset=[columna_llave], keep="first")
+            .set_index(columna_llave)
+        )
+
+        # El índice del resumen contiene exactamente las llaves:
+        # códigos O... y nombres de las filas agregadas.
+        llaves = pd.Series(
+            resultado.index,
+            index=resultado.index
+        ).apply(normalizar_concepto)
+
+    # ================================================================
+    # TRAER LOS VALORES MENSUALES
+    # ================================================================
+    # Los meses sí se traen directamente de la hoja correspondiente.
+    # SALDO CDP, en cambio, se calcula abajo y NO se trae del Excel.
+    for columna in columnas_existentes:
+        resultado[columna] = llaves.map(mensual_por_llave[columna])
+
+    # SALDO CDP es un dato calculado, no se trae del Excel:
+    # RECURSOS SIN EJECUTAR (-) SALDO DE APROPIACION
+    if "RECURSOS SIN EJECUTAR" in resultado.columns and "SALDO DE APROPIACION" in resultado.columns:
+        recursos_sin_ejecutar = pd.to_numeric(
+            resultado["RECURSOS SIN EJECUTAR"], errors="coerce"
+        ).fillna(0)
+
+        saldo_apropiacion = pd.to_numeric(
+            resultado["SALDO DE APROPIACION"], errors="coerce"
+        ).fillna(0)
+
+        resultado["SALDO CDP"] = recursos_sin_ejecutar - saldo_apropiacion
+
+    return resultado
+
 URL_MENSAJES_TABLERO = "https://docs.google.com/spreadsheets/d/1_ULHCXS9GSOCmv-e3pA2cekzUo7IIksH8H8JOijWZjw/export?format=csv&gid=0"
 
 # =============================================================================
@@ -1368,10 +1544,41 @@ def procesar_datos_RP_principal(fuerza_actualizacion=False):
             ]
         )
 
+        # ============================
+        # AGREGAR EJECUCIÓN MENSUAL
+        # ============================
+        mensualizacion = cargar_mensualizacion_rp()
+
+        if "TOTAL" in mensualizacion:
+          df_mes = mensualizacion["TOTAL"].copy()
+
+          columnas_extra = [
+            "SALDO CDP",
+            "ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO",
+            "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE",
+            "PRIM VACACIONES", "DICIEMBRE", "PRIM NAVIDAD",
+            "TOTAL COSTO 2026", "DEFICIT PRIMARIO"
+             ]
+
+          columnas_existentes = [c for c in columnas_extra if c in df_mes.columns]
+
+          if "CONCEPTO" in df_mes.columns:
+              df_mes = df_mes[["CONCEPTO"] + columnas_existentes]
+
+              # Normalizar conceptos del Excel
+              df_mes["CONCEPTO"] = df_mes["CONCEPTO"].apply(normalizar_concepto)
+              df_mes = df_mes[df_mes["CONCEPTO"] != ""]
+              df_mes = df_mes.set_index("CONCEPTO")
+
+              # Normalizar conceptos del resumen
+              resumen_principal.index = resumen_principal.index.map(normalizar_concepto)
+
+              # Unir
+              resumen_principal = resumen_principal.join(df_mes, how="left")
+
         resumen = resumen_principal.copy()
-        
         return df, resumen
-         
+    
     except Exception as e:
         st.error(f"❌ Error en procesar_datos_RP_principal: {str(e)}")
         import traceback
@@ -1665,6 +1872,14 @@ def procesar_datos_RP_primera_infancia(fuerza_actualizacion=False):
             ]
         )
 
+        # ============================
+        # AGREGAR EJECUCIÓN MENSUAL
+        # ============================
+        resumen_principal = agregar_mensualizacion_rp(
+            resumen_principal,
+            "PRIMERA_INFANCIA"
+        )
+
         resumen = resumen_principal.copy()
         
         return df, resumen
@@ -1926,6 +2141,14 @@ def procesar_datos_RP_orientadores(fuerza_actualizacion=False):
             "O2301172201202401690307102030", "O2301172201202401690307102031", 
             "O2301172201202401690307102032", "FOMAG_ORIENTADORES", "TOTAL_DOC_ORIENTADORES"
             ]
+        )
+
+        # ============================
+        # AGREGAR EJECUCIÓN MENSUAL
+        # ============================
+        resumen_principal = agregar_mensualizacion_rp(
+            resumen_principal,
+            "ORIENTADORES"
         )
 
         resumen = resumen_principal.copy()
@@ -2332,6 +2555,14 @@ def procesar_datos_RP_primaria_basica_media(fuerza_actualizacion=False):
             "O2301172201202401690307103054", "O2301172201202401690307103055", "O2301172201202401690307103056",
             "O2301172201202401690307103057", "FOMAG_PBM", "TOTAL_DOC_PBM"
             ]
+        )
+
+        # ============================
+        # AGREGAR EJECUCIÓN MENSUAL
+        # ============================
+        resumen_principal = agregar_mensualizacion_rp(
+            resumen_principal,
+            "PRIMARIA_BASICA_MEDIA"
         )
 
         resumen = resumen_principal.copy()
@@ -3623,51 +3854,68 @@ def mostrar_tabla_RP_principal(resumen):
         st.warning("No hay datos para mostrar")
         return
 
+    # Crear una copia para formatear
     resumen_formateado = resumen.copy()
+    
+    # Identificar columnas numéricas para formatear
+    columnas_numericas = []
     for col in resumen_formateado.columns:
-        resumen_formateado[col] = resumen_formateado[col].apply(
-            lambda x: f"${x:,.0f}".replace(",", ".")
-            if pd.notnull(x) and isinstance(x, (int, float)) else "$0"
-        )
+        # Si la columna contiene datos numéricos, formatear
+        if col not in ['NOMBRE', 'CONCEPTO']:
+            try:
+                resumen_formateado[col] = resumen_formateado[col].apply(
+                    lambda x: f"${x:,.0f}".replace(",", ".")
+                    if pd.notnull(x) and isinstance(x, (int, float)) else "$0"
+                )
+                columnas_numericas.append(col)
+            except:
+                pass
 
     st.markdown(
         "<div class='titulo-tabla'>📊 TABLA RESUMEN EJECUCIÓN PRESUPUESTAL DOCENTES RP</div>",
         unsafe_allow_html=True
     )
 
+    # Construir encabezados dinámicamente
+    headers = ["OBJETO"]
+    for col in resumen_formateado.columns:
+        headers.append(col)
+
     html_tabla = """
 <div class="tabla-container">
 <table class="tabla-personalizada">
 <thead>
 <tr>
-<th>OBJETO</th>
-<th>DISPONIBLE</th>
-<th>RP EMITIDOS</th>
-<th>GIROS ACUMULADOS</th>
-<th>SALDO DE APROPIACION</th>
-<th>RECURSOS SIN EJECUTAR</th>
+"""
+    for header in headers:
+        html_tabla += f"<th>{header}</th>"
+    html_tabla += """
 </tr>
 </thead>
 <tbody>
 """
+
     filas_totales = {
-        "SUELDOS": "fila-total", 
+        "SUELDOS": "fila-total",
         "PARAFISCALES": "fila-total-final",
-        "FOMAG": "fila-total-general","TOTAL_DOC_RP":"fila-total" 
+        "FOMAG": "fila-total-general",
+        "TOTAL_DOC_RP": "fila-total"
     }
 
     for idx, row in resumen_formateado.iterrows():
         clase_fila = filas_totales.get(idx, "")
-        html_tabla += f"""
-<tr class="{clase_fila}">
-<td class="encabezado-fila">{idx}</td>
-<td class="numero">{row['DISPONIBLE']}</td>
-<td class="numero">{row['RP EMITIDOS']}</td>
-<td class="numero">{row['GIROS ACUMULADOS']}</td>
-<td class="numero">{row['SALDO DE APROPIACION']}</td>
-<td class="numero">{row['RECURSOS SIN EJECUTAR']}</td>
-</tr>
-"""
+        html_tabla += f'<tr class="{clase_fila}">'
+        html_tabla += f'<td class="encabezado-fila">{idx}</td>'
+        
+        for col in resumen_formateado.columns:
+            # Verificar si la celda es numérica o texto
+            valor = row[col]
+            if col in columnas_numericas or col not in ['NOMBRE', 'CONCEPTO']:
+                html_tabla += f'<td class="numero">{valor}</td>'
+            else:
+                html_tabla += f'<td>{valor}</td>'
+        
+        html_tabla += "</tr>"
 
     html_tabla += """
 </tbody>
@@ -3683,31 +3931,38 @@ def mostrar_tabla_RP_principal(resumen):
 # FUNCIÓN DE VISUALIZACIÓN DOCENTES RP PRIMERA INFANCIA - CORREGIDA
 # =============================================================================
 
-def mostrar_tabla_RP_primera_infancia(resumen):
+def mostrar_tabla_RP_detallada(resumen, titulo, filas_totales):
+    """Renderiza una tabla RP detallada incluyendo dinámicamente la mensualización."""
     if resumen is None or resumen.empty:
         st.warning("No hay datos para mostrar")
         return
 
-    # Crear una copia para formatear
     resumen_formateado = resumen.copy()
-    
-    # Formatear SOLO las columnas numéricas (no las de texto)
-    columnas_numericas = ['DISPONIBLE', 'RP EMITIDOS', 'GIROS ACUMULADOS', 
-                         'SALDO DE APROPIACION', 'RECURSOS SIN EJECUTAR']
-    
+
+    # Todas las columnas salvo NOMBRE y CONCEPTO son valores monetarios.
+    columnas_texto = {"NOMBRE", "CONCEPTO"}
+    columnas_numericas = [c for c in resumen_formateado.columns if c not in columnas_texto]
+
     for col in columnas_numericas:
-        if col in resumen_formateado.columns:
-            resumen_formateado[col] = resumen_formateado[col].apply(
-                lambda x: f"${x:,.0f}".replace(",", ".")
-                if pd.notnull(x) and isinstance(x, (int, float)) else "$0"
-            )
+        resumen_formateado[col] = resumen_formateado[col].apply(
+            lambda x: f"${x:,.0f}".replace(",", ".")
+            if pd.notnull(x) and isinstance(x, (int, float)) else "$0"
+        )
+
+    # SALDO CDP debe quedar inmediatamente después de RECURSOS SIN EJECUTAR,
+    # igual que en la tabla principal, y antes de las columnas de mensualización.
+    columnas_ordenadas = list(resumen_formateado.columns)
+    if "SALDO CDP" in columnas_ordenadas and "RECURSOS SIN EJECUTAR" in columnas_ordenadas:
+        columnas_ordenadas.remove("SALDO CDP")
+        posicion = columnas_ordenadas.index("RECURSOS SIN EJECUTAR") + 1
+        columnas_ordenadas.insert(posicion, "SALDO CDP")
+        resumen_formateado = resumen_formateado[columnas_ordenadas]
 
     st.markdown(
-        "<div class='titulo-tabla'>📊 EJECUCIÓN PRESUPUESTAL DOCENTES PRIMERA INFANCIA RP</div>",
+        f"<div class='titulo-tabla'>📊 {titulo}</div>",
         unsafe_allow_html=True
     )
 
-    # HTML CON CLASES ESPECÍFICAS PARA COLUMNAS DE TEXTO
     html_tabla = """
 <div class="tabla-container">
 <table class="tabla-personalizada">
@@ -3716,35 +3971,35 @@ def mostrar_tabla_RP_primera_infancia(resumen):
 <th class="encabezado-fila">CÓDIGO</th>
 <th class="encabezado-texto">NOMBRE</th>
 <th class="encabezado-texto">CONCEPTO</th>
-<th>DISPONIBLE</th>
-<th>RP EMITIDOS</th>
-<th>GIROS ACUMULADOS</th>
-<th>SALDO DE APROPIACION</th>
-<th>RECURSOS SIN EJECUTAR</th>
+"""
+
+    # Los encabezados presupuestales y mensualizados se generan desde
+    # las columnas del DataFrame ya ordenadas.
+    for col in resumen_formateado.columns:
+        if col in columnas_texto:
+            continue
+        html_tabla += f"<th>{col}</th>"
+
+    html_tabla += """
 </tr>
 </thead>
 <tbody>
 """
-    filas_totales = {
-        "SUELDOS": "fila-total", 
-        "PARAFISCALES": "fila-total-final",
-        "FOMAG": "fila-total-general", "TOTAL_PRIMERA_INFANCIA": "fila-total"
-    }
+
     for idx, row in resumen_formateado.iterrows():
         clase_fila = filas_totales.get(idx, "")
-        html_tabla += f"""
-<tr>
-<tr class="{clase_fila}">
-<td class="encabezado-fila">{idx}</td>
-<td class="texto-reducido">{row.get('NOMBRE', '-')}</td>
-<td class="texto-reducido">{row.get('CONCEPTO', '-')}</td>
-<td class="numero">{row.get('DISPONIBLE', '$0')}</td>
-<td class="numero">{row.get('RP EMITIDOS', '$0')}</td>
-<td class="numero">{row.get('GIROS ACUMULADOS', '$0')}</td>
-<td class="numero">{row.get('SALDO DE APROPIACION', '$0')}</td>
-<td class="numero">{row.get('RECURSOS SIN EJECUTAR', '$0')}</td>
-</tr>
-"""
+        html_tabla += f'<tr class="{clase_fila}">'
+        html_tabla += f'<td class="encabezado-fila">{idx}</td>'
+        html_tabla += f'<td class="texto-reducido">{row.get("NOMBRE", "-")}</td>'
+        html_tabla += f'<td class="texto-reducido">{row.get("CONCEPTO", "-")}</td>'
+
+        for col in resumen_formateado.columns:
+            if col in columnas_texto:
+                continue
+            valor = row[col]
+            html_tabla += f'<td class="numero">{valor}</td>'
+
+        html_tabla += "</tr>"
 
     html_tabla += """
 </tbody>
@@ -3755,155 +4010,44 @@ def mostrar_tabla_RP_primera_infancia(resumen):
     st.markdown(html_tabla, unsafe_allow_html=True)
 
 
-# =============================================================================
-# FUNCIÓN DE VISUALIZACIÓN DOCENTES RP ORIENTADORES
-# =============================================================================
+def mostrar_tabla_RP_primera_infancia(resumen):
+    mostrar_tabla_RP_detallada(
+        resumen,
+        "EJECUCIÓN PRESUPUESTAL DOCENTES PRIMERA INFANCIA RP",
+        {
+            "SUELDOS": "fila-total",
+            "PARAFISCALES": "fila-total-final",
+            "FOMAG": "fila-total-general",
+            "TOTAL_PRIMERA_INFANCIA": "fila-total"
+        }
+    )
+
 
 def mostrar_tabla_RP_orientadores(resumen):
-    if resumen is None or resumen.empty:
-        st.warning("No hay datos para mostrar")
-        return
-
-    # Crear una copia para formatear
-    resumen_formateado = resumen.copy()
-    
-    # Formatear SOLO las columnas numéricas (no las de texto)
-    columnas_numericas = ['DISPONIBLE', 'RP EMITIDOS', 'GIROS ACUMULADOS', 
-                         'SALDO DE APROPIACION', 'RECURSOS SIN EJECUTAR']
-    
-    for col in columnas_numericas:
-        if col in resumen_formateado.columns:
-            resumen_formateado[col] = resumen_formateado[col].apply(
-                lambda x: f"${x:,.0f}".replace(",", ".")
-                if pd.notnull(x) and isinstance(x, (int, float)) else "$0"
-            )
-
-    st.markdown(
-        "<div class='titulo-tabla'>📊 EJECUCIÓN PRESUPUESTAL DOCENTES ORIENTADORES RP</div>",
-        unsafe_allow_html=True
+    mostrar_tabla_RP_detallada(
+        resumen,
+        "EJECUCIÓN PRESUPUESTAL DOCENTES ORIENTADORES RP",
+        {
+            "SUELDOS_ORIENTADORES": "fila-total",
+            "PARAFISCALES_ORIENTADORES": "fila-total-final",
+            "FOMAG_ORIENTADORES": "fila-total-general",
+            "TOTAL_DOC_ORIENTADORES": "fila-total"
+        }
     )
 
-    # HTML CON CLASES ESPECÍFICAS PARA COLUMNAS DE TEXTO
-    html_tabla = """
-<div class="tabla-container">
-<table class="tabla-personalizada">
-<thead>
-<tr>
-<th class="encabezado-fila">CÓDIGO</th>
-<th class="encabezado-texto">NOMBRE</th>
-<th class="encabezado-texto">CONCEPTO</th>
-<th>DISPONIBLE</th>
-<th>RP EMITIDOS</th>
-<th>GIROS ACUMULADOS</th>
-<th>SALDO DE APROPIACION</th>
-<th>RECURSOS SIN EJECUTAR</th>
-</tr>
-</thead>
-<tbody>
-"""
-    filas_totales = {
-        "SUELDOS_ORIENTADORES": "fila-total", 
-        "PARAFISCALES_ORIENTADORES": "fila-total-final",
-        "FOMAG_ORIENTADORES": "fila-total-general", "TOTAL_DOC_ORIENTADORES": "fila-total"
-    }
-    for idx, row in resumen_formateado.iterrows():
-        clase_fila = filas_totales.get(idx, "")
-        html_tabla += f"""
-<tr>
-<tr class="{clase_fila}">
-<td class="encabezado-fila">{idx}</td>
-<td class="texto-reducido">{row.get('NOMBRE', '-')}</td>
-<td class="texto-reducido">{row.get('CONCEPTO', '-')}</td>
-<td class="numero">{row.get('DISPONIBLE', '$0')}</td>
-<td class="numero">{row.get('RP EMITIDOS', '$0')}</td>
-<td class="numero">{row.get('GIROS ACUMULADOS', '$0')}</td>
-<td class="numero">{row.get('SALDO DE APROPIACION', '$0')}</td>
-<td class="numero">{row.get('RECURSOS SIN EJECUTAR', '$0')}</td>
-</tr>
-"""
-
-    html_tabla += """
-</tbody>
-</table>
-</div>
-"""
-
-    st.markdown(html_tabla, unsafe_allow_html=True)
-
-# =============================================================================
-# FUNCIÓN DE VISUALIZACIÓN DOCENTES RP PRIMARIA BASICA MEDIA
-# =============================================================================
 
 def mostrar_tabla_RP_PBM(resumen):
-    if resumen is None or resumen.empty:
-        st.warning("No hay datos para mostrar")
-        return
-
-    # Crear una copia para formatear
-    resumen_formateado = resumen.copy()
-    
-    # Formatear SOLO las columnas numéricas (no las de texto)
-    columnas_numericas = ['DISPONIBLE', 'RP EMITIDOS', 'GIROS ACUMULADOS', 
-                         'SALDO DE APROPIACION', 'RECURSOS SIN EJECUTAR']
-    
-    for col in columnas_numericas:
-        if col in resumen_formateado.columns:
-            resumen_formateado[col] = resumen_formateado[col].apply(
-                lambda x: f"${x:,.0f}".replace(",", ".")
-                if pd.notnull(x) and isinstance(x, (int, float)) else "$0"
-            )
-
-    st.markdown(
-        "<div class='titulo-tabla'>📊 EJECUCIÓN PRESUPUESTAL DOCENTES PRIMARIA BASICA MEDIA RP</div>",
-        unsafe_allow_html=True
+    mostrar_tabla_RP_detallada(
+        resumen,
+        "EJECUCIÓN PRESUPUESTAL DOCENTES PRIMARIA BASICA MEDIA RP",
+        {
+            "SUELDOS_PBM": "fila-total",
+            "PARAFISCALES_PBM": "fila-total-final",
+            "FOMAG_PBM": "fila-total-general",
+            "TOTAL_DOC_PBM": "fila-total"
+        }
     )
 
-    # HTML CON CLASES ESPECÍFICAS PARA COLUMNAS DE TEXTO
-    html_tabla = """
-<div class="tabla-container">
-<table class="tabla-personalizada">
-<thead>
-<tr>
-<th class="encabezado-fila">CÓDIGO</th>
-<th class="encabezado-texto">NOMBRE</th>
-<th class="encabezado-texto">CONCEPTO</th>
-<th>DISPONIBLE</th>
-<th>RP EMITIDOS</th>
-<th>GIROS ACUMULADOS</th>
-<th>SALDO DE APROPIACION</th>
-<th>RECURSOS SIN EJECUTAR</th>
-</tr>
-</thead>
-<tbody>
-"""
-    filas_totales = {
-        "SUELDOS_PBM": "fila-total", 
-        "PARAFISCALES_PBM": "fila-total-final",
-        "FOMAG_PBM": "fila-total-general", "TOTAL_DOC_PBM": "fila-total"
-    }
-    for idx, row in resumen_formateado.iterrows():
-        clase_fila = filas_totales.get(idx, "")
-        html_tabla += f"""
-<tr>
-<tr class="{clase_fila}">
-<td class="encabezado-fila">{idx}</td>
-<td class="texto-reducido">{row.get('NOMBRE', '-')}</td>
-<td class="texto-reducido">{row.get('CONCEPTO', '-')}</td>
-<td class="numero">{row.get('DISPONIBLE', '$0')}</td>
-<td class="numero">{row.get('RP EMITIDOS', '$0')}</td>
-<td class="numero">{row.get('GIROS ACUMULADOS', '$0')}</td>
-<td class="numero">{row.get('SALDO DE APROPIACION', '$0')}</td>
-<td class="numero">{row.get('RECURSOS SIN EJECUTAR', '$0')}</td>
-</tr>
-"""
-
-    html_tabla += """
-</tbody>
-</table>
-</div>
-"""
-
-    st.markdown(html_tabla, unsafe_allow_html=True)
 
 # =============================================================================
 # FUNCIÓN DE VISUALIZACIÓN DOCENTES SGP PRINCIPAL 
@@ -3920,6 +4064,33 @@ def mostrar_tabla_SGPP_principal(resumen):
             lambda x: f"${x:,.0f}".replace(",", ".")
             if pd.notnull(x) and isinstance(x, (int, float)) else "$0"
         )
+
+    # Orden de columnas: SALDO CDP debe quedar inmediatamente después
+    # de RECURSOS SIN EJECUTAR, antes de iniciar la mensualización.
+    columnas_ordenadas = list(resumen_formateado.columns)
+    if "SALDO CDP" in columnas_ordenadas and "RECURSOS SIN EJECUTAR" in columnas_ordenadas:
+        columnas_ordenadas.remove("SALDO CDP")
+        posicion = columnas_ordenadas.index("RECURSOS SIN EJECUTAR") + 1
+        columnas_ordenadas.insert(posicion, "SALDO CDP")
+        resumen_formateado = resumen_formateado[columnas_ordenadas]
+
+    # Orden de columnas: SALDO CDP debe quedar inmediatamente después
+    # de RECURSOS SIN EJECUTAR, antes de iniciar la mensualización.
+    columnas_ordenadas = list(resumen_formateado.columns)
+    if "SALDO CDP" in columnas_ordenadas and "RECURSOS SIN EJECUTAR" in columnas_ordenadas:
+        columnas_ordenadas.remove("SALDO CDP")
+        posicion = columnas_ordenadas.index("RECURSOS SIN EJECUTAR") + 1
+        columnas_ordenadas.insert(posicion, "SALDO CDP")
+        resumen_formateado = resumen_formateado[columnas_ordenadas]
+
+    # Orden de columnas: SALDO CDP debe quedar inmediatamente después
+    # de RECURSOS SIN EJECUTAR, antes de iniciar la mensualización.
+    columnas_ordenadas = list(resumen_formateado.columns)
+    if "SALDO CDP" in columnas_ordenadas and "RECURSOS SIN EJECUTAR" in columnas_ordenadas:
+        columnas_ordenadas.remove("SALDO CDP")
+        posicion = columnas_ordenadas.index("RECURSOS SIN EJECUTAR") + 1
+        columnas_ordenadas.insert(posicion, "SALDO CDP")
+        resumen_formateado = resumen_formateado[columnas_ordenadas]
 
     st.markdown(
         "<div class='titulo-tabla'>📊 TABLA RESUMEN EJECUCIÓN PRESUPUESTAL DOCENTES SGP</div>",
