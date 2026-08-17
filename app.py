@@ -915,7 +915,7 @@ def agregar_mensualizacion_rp(resumen, nombre_hoja):
     columnas_mensualizacion = [
         "ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO",
         "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE",
-        "PRIM VACACIONES", "DICIEMBRE", "PRIM NAVIDAD",
+        "PRIM VACACIONES", "DICIEMBRE", "PRIM NAVIDAD", "RETRO INACTIVOS", "INCENTIVOS",
         "TOTAL COSTO 2026", "DEFICIT PRIMARIO"
     ]
 
@@ -1556,7 +1556,7 @@ def procesar_datos_RP_principal(fuerza_actualizacion=False):
             "SALDO CDP",
             "ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO",
             "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE",
-            "PRIM VACACIONES", "DICIEMBRE", "PRIM NAVIDAD",
+            "PRIM VACACIONES", "DICIEMBRE", "PRIM NAVIDAD", "RETRO INACTIVOS", "INCENTIVOS",
             "TOTAL COSTO 2026", "DEFICIT PRIMARIO"
              ]
 
