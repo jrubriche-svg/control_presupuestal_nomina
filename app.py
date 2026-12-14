@@ -1060,7 +1060,7 @@ def procesar_datos_sgp(fuerza_actualizacion=False):
         st.session_state.df_backup = df.copy()
         
         # --- 🔹 1. SGP CSF (Salarios + Parafiscales) ---
-        filtro_csf = (df["Codigo"].isin(["2-100-I002", "1-204-I012"]) & 
+        filtro_csf = (df["Codigo"].isin(["2-100-I002", "1-204-I012", "1-200-I038"]) & 
             (ultimos_cuatro.between(1001, 1013) |
              ultimos_cuatro.between(2020, 2031) |
              ultimos_cuatro.between(3033, 3051))
@@ -1108,7 +1108,7 @@ def procesar_datos_sgp(fuerza_actualizacion=False):
             "RECURSOS SIN EJECUTAR": df.loc[filtro_FOMAG_CSF, "RECURSOS SIN EJECUTAR"].sum()
         }
          
-        filtro_TOTAL_DOC_SGP = (df["Codigo"].isin(["2-100-I002", "2-100-I001", "1-204-I012"]) 
+        filtro_TOTAL_DOC_SGP = (df["Codigo"].isin(["2-100-I002", "2-100-I001", "1-204-I012", "1-200-I038"]) 
             & ultimos_cuatro.between(1001, 3063))
          
         TOTAL_DOC_SGP = {
@@ -1131,7 +1131,7 @@ def procesar_datos_sgp(fuerza_actualizacion=False):
             "RECURSOS SIN EJECUTAR": df.loc[filtro_ADTIVOS_SGP, "RECURSOS SIN EJECUTAR"].sum()
         }
          
-        filtro_TOTAL_SGP_P8033 = (df["Codigo"].isin(["2-100-I002", "2-100-I001", "2-100-I026", "1-204-I012"]) 
+        filtro_TOTAL_SGP_P8033 = (df["Codigo"].isin(["2-100-I002", "2-100-I001", "2-100-I026", "1-204-I012", "1-200-I038"]) 
             & ultimos_cuatro.between(1001, 3086))
          
         TOTAL_SGP_P8033 = {
@@ -1198,7 +1198,7 @@ def procesar_datos_sgp(fuerza_actualizacion=False):
             "RECURSOS SIN EJECUTAR": df.loc[filtro_PENSIONADOS, "RECURSOS SIN EJECUTAR"].sum() 
         }
 
-        filtro_TOTAL_GENERAL = (df["Codigo"].isin(["2-100-I002", "2-100-I001","1-100-F001", "2-100-I026", "2-100-I017", "1-204-I012"]) 
+        filtro_TOTAL_GENERAL = (df["Codigo"].isin(["2-100-I002", "2-100-I001","1-100-F001", "2-100-I026", "2-100-I017", "1-204-I012", "1-200-I038"]) 
             & ultimos_cuatro.between(1001, 3087))
          
         TOTAL_GENERAL = {
@@ -1233,7 +1233,7 @@ def procesar_datos_sgp(fuerza_actualizacion=False):
             "RECURSOS SIN EJECUTAR": df.loc[filtro_Bienestar_integral, "RECURSOS SIN EJECUTAR"].sum() 
         }
 
-        filtro_TOTAL_8033 = (df["Codigo"].isin(["2-100-I002", "2-100-I001","1-100-F001", "2-100-I026", "2-100-I017", "1-204-I012", "1-100-F039"]) 
+        filtro_TOTAL_8033 = (df["Codigo"].isin(["2-100-I002", "2-100-I001","1-100-F001", "2-100-I026", "2-100-I017", "1-204-I012", "1-100-F039", "1-200-I038"]) 
             & ultimos_cuatro.between(1001, 4099))
                  
         TOTAL_8033 = {
@@ -2597,8 +2597,7 @@ def procesar_datos_SGP_principal(fuerza_actualizacion=False):
         st.session_state.df_backup = df.copy()
         
         # --- 🔹 1. DEFINIR FILTROS (CORREGIDO el error de sintaxis) ---
-        filtro_SUELDO_BASICO = (
-            (df["Codigo"] == "2-100-I002") & 
+        filtro_SUELDO_BASICO = (df["Codigo"].isin(["2-100-I002", "1-200-I038"]) & 
             (ultimos_cuatro.isin([3033, 3034, 3035, 1001, 1002]))  # ¡CORREGIDO: isin() con paréntesis!
         )    
         
@@ -2610,7 +2609,7 @@ def procesar_datos_SGP_principal(fuerza_actualizacion=False):
             "RECURSOS SIN EJECUTAR": df.loc[filtro_SUELDO_BASICO, "RECURSOS SIN EJECUTAR"].sum()
         }
          
-        filtro_horas_extras = ((df["Codigo"] == "2-100-I002") & (ultimos_cuatro.isin([3036, 1003])))
+        filtro_horas_extras = (df["Codigo"].isin(["2-100-I002", "1-200-I038"]) & (ultimos_cuatro.isin([3036, 1003])))
          
         HORAS_EXTRAS = {
             "DISPONIBLE": df.loc[filtro_horas_extras, "DISPONIBLE"].sum(),
@@ -2620,7 +2619,7 @@ def procesar_datos_SGP_principal(fuerza_actualizacion=False):
             "RECURSOS SIN EJECUTAR": df.loc[filtro_horas_extras, "RECURSOS SIN EJECUTAR"].sum()
         } 
         
-        filtro_prima_servicios = ((df["Codigo"] == "2-100-I002") & (ultimos_cuatro.isin([3037, 1004])))
+        filtro_prima_servicios = (df["Codigo"].isin(["2-100-I002", "1-200-I038"]) & (ultimos_cuatro.isin([3037, 1004])))
          
         PRIMA_SERVICIOS = {
             "DISPONIBLE": df.loc[filtro_prima_servicios, "DISPONIBLE"].sum(),
@@ -2630,7 +2629,7 @@ def procesar_datos_SGP_principal(fuerza_actualizacion=False):
             "RECURSOS SIN EJECUTAR": df.loc[filtro_prima_servicios, "RECURSOS SIN EJECUTAR"].sum()
         }
          
-        filtro_prima_vacaciones = ((df["Codigo"] == "2-100-I002") & (ultimos_cuatro.isin([3038, 1005])))
+        filtro_prima_vacaciones = (df["Codigo"].isin(["2-100-I002", "1-200-I038"]) & (ultimos_cuatro.isin([3038, 1005])))
          
         PRIMA_VACACIONES = {
             "DISPONIBLE": df.loc[filtro_prima_vacaciones, "DISPONIBLE"].sum(),
@@ -2640,7 +2639,7 @@ def procesar_datos_SGP_principal(fuerza_actualizacion=False):
             "RECURSOS SIN EJECUTAR": df.loc[filtro_prima_vacaciones, "RECURSOS SIN EJECUTAR"].sum()
         }
          
-        filtro_prima_navidad = ((df["Codigo"] == "2-100-I002") & (ultimos_cuatro.isin([3039, 1006])))
+        filtro_prima_navidad = (df["Codigo"].isin(["2-100-I002", "1-200-I038"]) & (ultimos_cuatro.isin([3039, 1006])))
          
         PRIMA_NAVIDAD = {
             "DISPONIBLE": df.loc[filtro_prima_navidad, "DISPONIBLE"].sum(),
@@ -2650,7 +2649,7 @@ def procesar_datos_SGP_principal(fuerza_actualizacion=False):
             "RECURSOS SIN EJECUTAR": df.loc[filtro_prima_navidad, "RECURSOS SIN EJECUTAR"].sum()
         }
          
-        filtro_sub_alimentacion = ((df["Codigo"] == "2-100-I002") & (ultimos_cuatro.isin([3040, 1007])))
+        filtro_sub_alimentacion = (df["Codigo"].isin(["2-100-I002", "1-200-I038"]) & (ultimos_cuatro.isin([3040, 1007])))
          
         SUB_ALIMENTACION = {
             "DISPONIBLE": df.loc[filtro_sub_alimentacion, "DISPONIBLE"].sum(),
@@ -2660,7 +2659,7 @@ def procesar_datos_SGP_principal(fuerza_actualizacion=False):
             "RECURSOS SIN EJECUTAR": df.loc[filtro_sub_alimentacion, "RECURSOS SIN EJECUTAR"].sum()
         }
          
-        filtro_aux_transporte = ((df["Codigo"] == "2-100-I002") & (ultimos_cuatro.isin([3041, 1008])))
+        filtro_aux_transporte = (df["Codigo"].isin(["2-100-I002", "1-200-I038"]) & (ultimos_cuatro.isin([3041, 1008])))
          
         AUX_TRANSPORTE = {
             "DISPONIBLE": df.loc[filtro_aux_transporte, "DISPONIBLE"].sum(),
@@ -2670,8 +2669,7 @@ def procesar_datos_SGP_principal(fuerza_actualizacion=False):
             "RECURSOS SIN EJECUTAR": df.loc[filtro_aux_transporte, "RECURSOS SIN EJECUTAR"].sum() 
         }
 
-        filtro_SUELDOS = (
-        (df["Codigo"] == "2-100-I002") &
+        filtro_SUELDOS = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])  &
         (
         ultimos_cuatro.between(1001, 1008) |
         ultimos_cuatro.between(3033, 3041)
@@ -2686,7 +2684,7 @@ def procesar_datos_SGP_principal(fuerza_actualizacion=False):
             "RECURSOS SIN EJECUTAR": df.loc[filtro_SUELDOS, "RECURSOS SIN EJECUTAR"].sum() 
         }
 
-        filtro_compensar = ((df["Codigo"] == "2-100-I002") & (ultimos_cuatro.isin([3042, 3043, 1009])))
+        filtro_compensar = (df["Codigo"].isin(["2-100-I002", "1-200-I038"]) & (ultimos_cuatro.isin([3042, 3043, 1009])))
 
         COMPENSAR = {
             "DISPONIBLE": df.loc[filtro_compensar, "DISPONIBLE"].sum(),
@@ -2696,7 +2694,7 @@ def procesar_datos_SGP_principal(fuerza_actualizacion=False):
             "RECURSOS SIN EJECUTAR": df.loc[filtro_compensar, "RECURSOS SIN EJECUTAR"].sum() 
         }
 
-        filtro_icbf = ((df["Codigo"] == "2-100-I002") & (ultimos_cuatro.isin([3044, 3045, 1010])))
+        filtro_icbf = (df["Codigo"].isin(["2-100-I002", "1-200-I038"]) & (ultimos_cuatro.isin([3044, 3045, 1010])))
 
         ICBF = {
             "DISPONIBLE": df.loc[filtro_icbf, "DISPONIBLE"].sum(),
@@ -2706,7 +2704,7 @@ def procesar_datos_SGP_principal(fuerza_actualizacion=False):
             "RECURSOS SIN EJECUTAR": df.loc[filtro_icbf, "RECURSOS SIN EJECUTAR"].sum() 
         }
 
-        filtro_escuelas_tecnicas = ((df["Codigo"] == "2-100-I002") & (ultimos_cuatro.isin([3046, 3047, 1011])))
+        filtro_escuelas_tecnicas = (df["Codigo"].isin(["2-100-I002", "1-200-I038"]) & (ultimos_cuatro.isin([3046, 3047, 1011])))
 
         ESCUELAS_TECNICAS = {
             "DISPONIBLE": df.loc[filtro_escuelas_tecnicas, "DISPONIBLE"].sum(),
@@ -2716,7 +2714,7 @@ def procesar_datos_SGP_principal(fuerza_actualizacion=False):
             "RECURSOS SIN EJECUTAR": df.loc[filtro_escuelas_tecnicas, "RECURSOS SIN EJECUTAR"].sum() 
         }
 
-        filtro_sena = ((df["Codigo"] == "2-100-I002") & (ultimos_cuatro.isin([3048, 3049, 1012])))
+        filtro_sena = (df["Codigo"].isin(["2-100-I002", "1-200-I038"]) & (ultimos_cuatro.isin([3048, 3049, 1012])))
 
         SENA = {
             "DISPONIBLE": df.loc[filtro_sena, "DISPONIBLE"].sum(),
@@ -2726,7 +2724,7 @@ def procesar_datos_SGP_principal(fuerza_actualizacion=False):
             "RECURSOS SIN EJECUTAR": df.loc[filtro_sena, "RECURSOS SIN EJECUTAR"].sum() 
         }
 
-        filtro_esap = ((df["Codigo"] == "2-100-I002") & (ultimos_cuatro.isin([3050, 3051, 1013])))
+        filtro_esap = (df["Codigo"].isin(["2-100-I002", "1-200-I038"]) & (ultimos_cuatro.isin([3050, 3051, 1013])))
 
         ESAP = {
             "DISPONIBLE": df.loc[filtro_esap, "DISPONIBLE"].sum(),
@@ -2736,7 +2734,7 @@ def procesar_datos_SGP_principal(fuerza_actualizacion=False):
             "RECURSOS SIN EJECUTAR": df.loc[filtro_esap, "RECURSOS SIN EJECUTAR"].sum() 
         }
 
-        filtro_parafiscales = ((df["Codigo"] == "2-100-I002") & 
+        filtro_parafiscales = (df["Codigo"].isin(["2-100-I002", "1-200-I038"]) & 
             (ultimos_cuatro.between(3042, 3051) 
               |
              ultimos_cuatro.between(1009, 1013)))
@@ -2801,7 +2799,7 @@ def procesar_datos_SGP_principal(fuerza_actualizacion=False):
             "RECURSOS SIN EJECUTAR": df.loc[filtro_fomag_ssf, "RECURSOS SIN EJECUTAR"].sum() 
         }
 
-        filtro_fomag_CSF_empleado = ((df["Codigo"] == "2-100-I002") & (ultimos_cuatro.isin([1017, 3058, 3059 ])))
+        filtro_fomag_CSF_empleado = (df["Codigo"].isin(["2-100-I002", "1-200-I038"]) & (ultimos_cuatro.isin([1017, 3058, 3059 ])))
 
         FOMAG_CSF_EMPLEADO = {
             "DISPONIBLE": df.loc[filtro_fomag_CSF_empleado, "DISPONIBLE"].sum(),
@@ -2853,7 +2851,7 @@ def procesar_datos_SGP_principal(fuerza_actualizacion=False):
             "RECURSOS SIN EJECUTAR": df.loc[filtro_fomag_csf, "RECURSOS SIN EJECUTAR"].sum() 
         }
 
-        filtro_total_doc_sgp = ((df["Codigo"].isin(["2-100-I002", "1-200-I038", "2-100-I001"])) & (ultimos_cuatro.between(1001, 3063)))
+        filtro_total_doc_sgp = ((df["Codigo"].isin(["2-100-I002", "1-200-I038", "2-100-I001", "1-200-I038"])) & (ultimos_cuatro.between(1001, 3063)))
 
         TOTAL_DOC_SGP = {
             "DISPONIBLE": df.loc[filtro_total_doc_sgp, "DISPONIBLE"].sum(),
@@ -2953,7 +2951,7 @@ def procesar_datos_SGP_primera_infancia_detallada(fuerza_actualizacion=False):
         # --- 🔹 DEFINIR FILTROS INDIVIDUALES PARA PRIMERA INFANCIA ---
         
         # SUELDOS (1001-1008)
-        filtro_1001 = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro == 1001)
+        filtro_1001 = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro == 1001)
         O2301172201202401690307101001 = {
             "NOMBRE": "Pago de Personal Docente primera infancia",
             "CONCEPTO": "O231010100101 Sueldo basico",
@@ -2964,7 +2962,7 @@ def procesar_datos_SGP_primera_infancia_detallada(fuerza_actualizacion=False):
             "RECURSOS SIN EJECUTAR": df.loc[filtro_1001, "RECURSOS SIN EJECUTAR"].sum()
         }
         
-        filtro_1002 = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro == 1002)
+        filtro_1002 = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro == 1002)
         O2301172201202401690307101002 = {
             "NOMBRE": "Pago de Ascensos en escalafon del Personal",
             "CONCEPTO": "O231010100101 Sueldo basico",
@@ -2975,7 +2973,7 @@ def procesar_datos_SGP_primera_infancia_detallada(fuerza_actualizacion=False):
             "RECURSOS SIN EJECUTAR": df.loc[filtro_1002, "RECURSOS SIN EJECUTAR"].sum()
         }
         
-        filtro_1003 = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro == 1003)
+        filtro_1003 = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro == 1003)
         O2301172201202401690307101003 = {
             "NOMBRE": "Pago de horas extras del personal docente",
             "CONCEPTO": "O231010100102 Horas extras, dominicales, festivos y recargos",
@@ -2986,7 +2984,7 @@ def procesar_datos_SGP_primera_infancia_detallada(fuerza_actualizacion=False):
             "RECURSOS SIN EJECUTAR": df.loc[filtro_1003, "RECURSOS SIN EJECUTAR"].sum()
         }
         
-        filtro_1004 = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro == 1004)
+        filtro_1004 = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro == 1004)
         O2301172201202401690307101004 = {
             "NOMBRE": "Pago de Personal Docente prima de servicio",
             "CONCEPTO": "O231010100106 Prima de servicio",
@@ -2997,7 +2995,7 @@ def procesar_datos_SGP_primera_infancia_detallada(fuerza_actualizacion=False):
             "RECURSOS SIN EJECUTAR": df.loc[filtro_1004, "RECURSOS SIN EJECUTAR"].sum()
         }
         
-        filtro_1005 = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro == 1005)
+        filtro_1005 = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro == 1005)
         O2301172201202401690307101005 = {
             "NOMBRE": "Pago de Personal Docente prima de vacaciones",
             "CONCEPTO": "O23101010010802 Prima de vacaciones",
@@ -3008,7 +3006,7 @@ def procesar_datos_SGP_primera_infancia_detallada(fuerza_actualizacion=False):
             "RECURSOS SIN EJECUTAR": df.loc[filtro_1005, "RECURSOS SIN EJECUTAR"].sum()
         }
         
-        filtro_1006 = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro == 1006)
+        filtro_1006 = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro == 1006)
         O2301172201202401690307101006 = {
             "NOMBRE": "Pago de Personal Docente prima de navidad",
             "CONCEPTO": "O23101010010801 Prima de navidad",
@@ -3019,7 +3017,7 @@ def procesar_datos_SGP_primera_infancia_detallada(fuerza_actualizacion=False):
             "RECURSOS SIN EJECUTAR": df.loc[filtro_1006, "RECURSOS SIN EJECUTAR"].sum()
         }
         
-        filtro_1007 = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro == 1007)
+        filtro_1007 = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro == 1007)
         O2301172201202401690307101007 = {
             "NOMBRE": "Pago de Personal Docente subsidio de alimentacion",
             "CONCEPTO": "O231010100104 Subsidio de alimentacion",
@@ -3030,7 +3028,7 @@ def procesar_datos_SGP_primera_infancia_detallada(fuerza_actualizacion=False):
             "RECURSOS SIN EJECUTAR": df.loc[filtro_1007, "RECURSOS SIN EJECUTAR"].sum()
         }
         
-        filtro_1008 = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro == 1008)
+        filtro_1008 = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro == 1008)
         O2301172201202401690307101008 = {
             "NOMBRE": "Pago Auxili de transporte personal docente",
             "CONCEPTO": "O231010100105 Auxilio de Transporte",
@@ -3042,7 +3040,7 @@ def procesar_datos_SGP_primera_infancia_detallada(fuerza_actualizacion=False):
         }
         
         # Total SUELDOS (1001-1008)
-        filtro_sueldos = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro.between(1001, 1008))
+        filtro_sueldos = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro.between(1001, 1008))
         SUELDOS = {
             "NOMBRE": "---",
             "CONCEPTO": "---",
@@ -3054,7 +3052,7 @@ def procesar_datos_SGP_primera_infancia_detallada(fuerza_actualizacion=False):
         }
         
         # PARAFISCALES (1009-1013)
-        filtro_1009 = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro == 1009)
+        filtro_1009 = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro == 1009)
         O2301172201202401690307101009 = {
             "NOMBRE": "Pago de Aportes para las Cajas de Compensacion",
             "CONCEPTO": "O231010200401 Compensar",
@@ -3065,7 +3063,7 @@ def procesar_datos_SGP_primera_infancia_detallada(fuerza_actualizacion=False):
             "RECURSOS SIN EJECUTAR": df.loc[filtro_1009, "RECURSOS SIN EJECUTAR"].sum()
         }
         
-        filtro_1010 = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro == 1010)
+        filtro_1010 = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro == 1010)
         O2301172201202401690307101010 = {
             "NOMBRE": "Pago de Aportes para el ICBF personal docente",
             "CONCEPTO": "O2310102006 Aportes al ICBF",
@@ -3076,7 +3074,7 @@ def procesar_datos_SGP_primera_infancia_detallada(fuerza_actualizacion=False):
             "RECURSOS SIN EJECUTAR": df.loc[filtro_1010, "RECURSOS SIN EJECUTAR"].sum()
         }
         
-        filtro_1011 = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro == 1011)
+        filtro_1011 = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro == 1011)
         O2301172201202401690307101011 = {
             "NOMBRE": "Pago de Aportes para Institutos Tecnicos",
             "CONCEPTO": "O2310102009 Aportes a escuelas industriales e institutos tecnicos",
@@ -3087,7 +3085,7 @@ def procesar_datos_SGP_primera_infancia_detallada(fuerza_actualizacion=False):
             "RECURSOS SIN EJECUTAR": df.loc[filtro_1011, "RECURSOS SIN EJECUTAR"].sum()
         }
         
-        filtro_1012 = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro == 1012)
+        filtro_1012 = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro == 1012)
         O2301172201202401690307101012 = {
             "NOMBRE": "Pago de Aportes para el SENA personal docente",
             "CONCEPTO": "O2310102007 Aportes al SENA",
@@ -3098,7 +3096,7 @@ def procesar_datos_SGP_primera_infancia_detallada(fuerza_actualizacion=False):
             "RECURSOS SIN EJECUTAR": df.loc[filtro_1012, "RECURSOS SIN EJECUTAR"].sum()
         }
         
-        filtro_1013 = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro == 1013)
+        filtro_1013 = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro == 1013)
         O2301172201202401690307101013 = {
             "NOMBRE": "Pago de Aportes para la ESAP personal docente",
             "CONCEPTO": "O2310102008 Aportes a la ESAP",
@@ -3110,7 +3108,7 @@ def procesar_datos_SGP_primera_infancia_detallada(fuerza_actualizacion=False):
         }
         
         # Total PARAFISCALES (1009-1013)
-        filtro_parafiscales = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro.between(1009, 1013))
+        filtro_parafiscales = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro.between(1009, 1013))
         PARAFISCALES = {
             "NOMBRE": "---",
             "CONCEPTO": "---",
@@ -3122,7 +3120,7 @@ def procesar_datos_SGP_primera_infancia_detallada(fuerza_actualizacion=False):
         }
         
         # FOMAG (1014-1019)
-        filtro_1014 = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro == 1014)
+        filtro_1014 = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro == 1014)
         O2301172201202401690307101014 = {
             "NOMBRE": "Pago de Aportes para Salud del personal",
             "CONCEPTO": "O231010200201 Aportes a la seguridad social en salud publica",
@@ -3133,7 +3131,7 @@ def procesar_datos_SGP_primera_infancia_detallada(fuerza_actualizacion=False):
             "RECURSOS SIN EJECUTAR": df.loc[filtro_1014, "RECURSOS SIN EJECUTAR"].sum()
         }
         
-        filtro_1015 = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro == 1015)
+        filtro_1015 = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro == 1015)
         O2301172201202401690307101015 = {
             "NOMBRE": "Pago de Aportes para Pension del personal",
             "CONCEPTO": "O231010200101 Aportes a la seguridad social en pensiones publicas",
@@ -3144,7 +3142,7 @@ def procesar_datos_SGP_primera_infancia_detallada(fuerza_actualizacion=False):
             "RECURSOS SIN EJECUTAR": df.loc[filtro_1015, "RECURSOS SIN EJECUTAR"].sum()
         }
         
-        filtro_1016 = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro == 1016)
+        filtro_1016 = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro == 1016)
         O2301172201202401690307101016 = {
             "NOMBRE": "Pago de Aportes para Cesantias del personal",
             "CONCEPTO": "O231010200301 Aportes de cesantias a fondos publicos",
@@ -3155,7 +3153,7 @@ def procesar_datos_SGP_primera_infancia_detallada(fuerza_actualizacion=False):
             "RECURSOS SIN EJECUTAR": df.loc[filtro_1016, "RECURSOS SIN EJECUTAR"].sum()
         }
         # Total FOMAG CSF (1014-1016)
-        filtro_fomag_csf = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro.between(1014, 1016))
+        filtro_fomag_csf = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro.between(1014, 1016))
         FOMAG_CSF = {
             "NOMBRE": "---",
             "CONCEPTO": "---",
@@ -3214,7 +3212,7 @@ def procesar_datos_SGP_primera_infancia_detallada(fuerza_actualizacion=False):
         }
         
         # TOTAL_DOC_SGP (1001-1019)
-        filtro_total = (df["Codigo"].isin(["2-100-I002", "2-100-I001", "1-204-I012"])) & (ultimos_cuatro.between(1001, 1019))
+        filtro_total = (df["Codigo"].isin(["2-100-I002", "2-100-I001", "1-204-I012", "1-200-I038"])) & (ultimos_cuatro.between(1001, 1019))
         TOTAL_DOC_SGP = {
             "NOMBRE": "---",
             "CONCEPTO": "---",
@@ -3289,7 +3287,7 @@ def procesar_datos_SGP_primaria_basica_media_detallada(fuerza_actualizacion=Fals
         # --- 🔹 DEFINIR FILTROS INDIVIDUALES PARA PRIMARIA BÁSICA Y MEDIA ---
         
         # SUELDOS (3033-3041)
-        filtro_3033 = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro == 3033)
+        filtro_3033 = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro == 3033)
         O2301172201202401690307103033 = {
             "NOMBRE": "Pago de Personal Docente",
             "CONCEPTO": "O231010100101 Sueldo basico",
@@ -3300,7 +3298,7 @@ def procesar_datos_SGP_primaria_basica_media_detallada(fuerza_actualizacion=Fals
             "RECURSOS SIN EJECUTAR": df.loc[filtro_3033, "RECURSOS SIN EJECUTAR"].sum()
         }
         
-        filtro_3034 = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro == 3034)
+        filtro_3034 = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro == 3034)
         O2301172201202401690307103034 = {
             "NOMBRE": "Pago de Personal Directivo Docente",
             "CONCEPTO": "O231010100101 Sueldo basico",
@@ -3311,7 +3309,7 @@ def procesar_datos_SGP_primaria_basica_media_detallada(fuerza_actualizacion=Fals
             "RECURSOS SIN EJECUTAR": df.loc[filtro_3034, "RECURSOS SIN EJECUTAR"].sum()
         }
         
-        filtro_3035 = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro == 3035)
+        filtro_3035 = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro == 3035)
         O2301172201202401690307103035 = {
             "NOMBRE": "Pago de Ascensos en escalafon del Personal",
             "CONCEPTO": "O231010100101 Sueldo basico",
@@ -3322,7 +3320,7 @@ def procesar_datos_SGP_primaria_basica_media_detallada(fuerza_actualizacion=Fals
             "RECURSOS SIN EJECUTAR": df.loc[filtro_3035, "RECURSOS SIN EJECUTAR"].sum()
         }
         
-        filtro_3036 = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro == 3036)
+        filtro_3036 = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro == 3036)
         O2301172201202401690307103036 = {
             "NOMBRE": "Pago de horas extras del personal docent",
             "CONCEPTO": "O231010100102 Horas extras, dominicales, festivos y recargos",
@@ -3333,7 +3331,7 @@ def procesar_datos_SGP_primaria_basica_media_detallada(fuerza_actualizacion=Fals
             "RECURSOS SIN EJECUTAR": df.loc[filtro_3036, "RECURSOS SIN EJECUTAR"].sum()
         }
         
-        filtro_3037 = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro == 3037)
+        filtro_3037 = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro == 3037)
         O2301172201202401690307103037 = {
             "NOMBRE": "Pago de Personal Docente- prima de servicio",
             "CONCEPTO": "O231010100106 Prima de servicio",
@@ -3344,7 +3342,7 @@ def procesar_datos_SGP_primaria_basica_media_detallada(fuerza_actualizacion=Fals
             "RECURSOS SIN EJECUTAR": df.loc[filtro_3037, "RECURSOS SIN EJECUTAR"].sum()
         }
         
-        filtro_3038 = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro == 3038)
+        filtro_3038 = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro == 3038)
         O2301172201202401690307103038 = {
             "NOMBRE": "Pago de Personal Docente - prima de vacaciones",
             "CONCEPTO": "O23101010010802 Prima de vacaciones",
@@ -3355,7 +3353,7 @@ def procesar_datos_SGP_primaria_basica_media_detallada(fuerza_actualizacion=Fals
             "RECURSOS SIN EJECUTAR": df.loc[filtro_3038, "RECURSOS SIN EJECUTAR"].sum()
         }
         
-        filtro_3039 = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro == 3039)
+        filtro_3039 = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro == 3039)
         O2301172201202401690307103039 = {
             "NOMBRE": "Pago de Personal Docente - prima de navidad",
             "CONCEPTO": "O23101010010801 Prima de navidad",
@@ -3366,7 +3364,7 @@ def procesar_datos_SGP_primaria_basica_media_detallada(fuerza_actualizacion=Fals
             "RECURSOS SIN EJECUTAR": df.loc[filtro_3039, "RECURSOS SIN EJECUTAR"].sum()
         }
         
-        filtro_3040 = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro == 3040)
+        filtro_3040 = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro == 3040)
         O2301172201202401690307103040 = {
             "NOMBRE": "Pago de Personal Docente- subsidio de alimentación",
             "CONCEPTO": "O231010100104 Subsidio de alimentacion",
@@ -3377,7 +3375,7 @@ def procesar_datos_SGP_primaria_basica_media_detallada(fuerza_actualizacion=Fals
             "RECURSOS SIN EJECUTAR": df.loc[filtro_3040, "RECURSOS SIN EJECUTAR"].sum()
         }
         
-        filtro_3041 = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro == 3041)
+        filtro_3041 = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro == 3041)
         O2301172201202401690307103041 = {
             "NOMBRE": "Pago Auxili de transporte personal docente",
             "CONCEPTO": "O231010100105 Auxilio de Transporte",
@@ -3389,7 +3387,7 @@ def procesar_datos_SGP_primaria_basica_media_detallada(fuerza_actualizacion=Fals
         }
         
         # Total SUELDOS (3033-3041)
-        filtro_sueldos = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro.between(3033, 3041))
+        filtro_sueldos = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro.between(3033, 3041))
         SUELDOS = {
             "NOMBRE": "---",
             "CONCEPTO": "---",
@@ -3401,7 +3399,7 @@ def procesar_datos_SGP_primaria_basica_media_detallada(fuerza_actualizacion=Fals
         }
         
         # PARAFISCALES (3042-3051)
-        filtro_3042 = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro == 3042)
+        filtro_3042 = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro == 3042)
         O2301172201202401690307103042 = {
             "NOMBRE": "Pago de Aportes para las Cajas de Compension",
             "CONCEPTO": "O231010200401 Compensar",
@@ -3412,7 +3410,7 @@ def procesar_datos_SGP_primaria_basica_media_detallada(fuerza_actualizacion=Fals
             "RECURSOS SIN EJECUTAR": df.loc[filtro_3042, "RECURSOS SIN EJECUTAR"].sum()
         }
         
-        filtro_3043 = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro == 3043)
+        filtro_3043 = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro == 3043)
         O2301172201202401690307103043 = {
             "NOMBRE": "Pago de Aportes para las Cajas de Compensacion",
             "CONCEPTO": "O231010200401 Compensar",
@@ -3423,7 +3421,7 @@ def procesar_datos_SGP_primaria_basica_media_detallada(fuerza_actualizacion=Fals
             "RECURSOS SIN EJECUTAR": df.loc[filtro_3043, "RECURSOS SIN EJECUTAR"].sum()
         }
         
-        filtro_3044 = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro == 3044)
+        filtro_3044 = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro == 3044)
         O2301172201202401690307103044 = {
             "NOMBRE": "Pago de Aportes para el ICBF personal docente",
             "CONCEPTO": "O2310102006 Aportes al ICBF",
@@ -3434,7 +3432,7 @@ def procesar_datos_SGP_primaria_basica_media_detallada(fuerza_actualizacion=Fals
             "RECURSOS SIN EJECUTAR": df.loc[filtro_3044, "RECURSOS SIN EJECUTAR"].sum()
         }
         
-        filtro_3045 = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro == 3045)
+        filtro_3045 = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro == 3045)
         O2301172201202401690307103045 = {
             "NOMBRE": "Pago de Aportes para el ICBF del Personal",
             "CONCEPTO": "O2310102006 Aportes al ICBF",
@@ -3445,7 +3443,7 @@ def procesar_datos_SGP_primaria_basica_media_detallada(fuerza_actualizacion=Fals
             "RECURSOS SIN EJECUTAR": df.loc[filtro_3045, "RECURSOS SIN EJECUTAR"].sum()
         }
         
-        filtro_3046 = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro == 3046)
+        filtro_3046 = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro == 3046)
         O2301172201202401690307103046 = {
             "NOMBRE": "Pago de Aportes para Institutos Tecnicos",
             "CONCEPTO": "O2310102009 Aportes a escuelas industriales e institutos tecnicos",
@@ -3456,7 +3454,7 @@ def procesar_datos_SGP_primaria_basica_media_detallada(fuerza_actualizacion=Fals
             "RECURSOS SIN EJECUTAR": df.loc[filtro_3046, "RECURSOS SIN EJECUTAR"].sum()
         }
         
-        filtro_3047 = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro == 3047)
+        filtro_3047 = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro == 3047)
         O2301172201202401690307103047 = {
             "NOMBRE": "Pago de Aportes para Institutos Tecnicos",
             "CONCEPTO": "O2310102009 Aportes a escuelas industriales e institutos tecnicos",
@@ -3467,7 +3465,7 @@ def procesar_datos_SGP_primaria_basica_media_detallada(fuerza_actualizacion=Fals
             "RECURSOS SIN EJECUTAR": df.loc[filtro_3047, "RECURSOS SIN EJECUTAR"].sum()
         }
         
-        filtro_3048 = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro == 3048)
+        filtro_3048 = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro == 3048)
         O2301172201202401690307103048 = {
             "NOMBRE": "Pago de Aportes para el SENA del Personal",
             "CONCEPTO": "O2310102007 Aportes al SENA",
@@ -3478,7 +3476,7 @@ def procesar_datos_SGP_primaria_basica_media_detallada(fuerza_actualizacion=Fals
             "RECURSOS SIN EJECUTAR": df.loc[filtro_3048, "RECURSOS SIN EJECUTAR"].sum()
         }
         
-        filtro_3049 = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro == 3049)
+        filtro_3049 = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro == 3049)
         O2301172201202401690307103049 = {
             "NOMBRE": "Pago de Aportes para el SENA del Personal",
             "CONCEPTO": "O2310102007 Aportes al SENA",
@@ -3489,7 +3487,7 @@ def procesar_datos_SGP_primaria_basica_media_detallada(fuerza_actualizacion=Fals
             "RECURSOS SIN EJECUTAR": df.loc[filtro_3049, "RECURSOS SIN EJECUTAR"].sum()
         }
         
-        filtro_3050 = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro == 3050)
+        filtro_3050 = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro == 3050)
         O2301172201202401690307103050 = {
             "NOMBRE": "Pago de Aportes para la ESAP personal docente",
             "CONCEPTO": "O2310102008 Aportes a la ESAP",
@@ -3500,7 +3498,7 @@ def procesar_datos_SGP_primaria_basica_media_detallada(fuerza_actualizacion=Fals
             "RECURSOS SIN EJECUTAR": df.loc[filtro_3050, "RECURSOS SIN EJECUTAR"].sum()
         }
         
-        filtro_3051 = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro == 3051)
+        filtro_3051 = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro == 3051)
         O2301172201202401690307103051 = {
             "NOMBRE": "Pago de Aportes para la ESAP personal docente",
             "CONCEPTO": "O2310102008 Aportes a la ESAP",
@@ -3512,7 +3510,7 @@ def procesar_datos_SGP_primaria_basica_media_detallada(fuerza_actualizacion=Fals
         }
         
         # Total PARAFISCALES (3042-3051)
-        filtro_parafiscales = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro.between(3042, 3051))
+        filtro_parafiscales = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro.between(3042, 3051))
         PARAFISCALES = {
             "NOMBRE": "---",
             "CONCEPTO": "---",
@@ -3524,7 +3522,7 @@ def procesar_datos_SGP_primaria_basica_media_detallada(fuerza_actualizacion=Fals
         }
         
         # FOMAG (3052-3063)
-        filtro_3052 = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro == 3052)
+        filtro_3052 = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro == 3052)
         O2301172201202401690307103052 = {
             "NOMBRE": "Pago de Aportes para Salud del personal",
             "CONCEPTO": "O231010200201 Aportes a la seguridad social en salud publica",
@@ -3535,7 +3533,7 @@ def procesar_datos_SGP_primaria_basica_media_detallada(fuerza_actualizacion=Fals
             "RECURSOS SIN EJECUTAR": df.loc[filtro_3052, "RECURSOS SIN EJECUTAR"].sum()
         }
         
-        filtro_3053 = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro == 3053)
+        filtro_3053 = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro == 3053)
         O2301172201202401690307103053 = {
             "NOMBRE": "Pago de Aportes para salud del personal",
             "CONCEPTO": "O231010200201 Aportes a la seguridad social en salud publica",
@@ -3546,7 +3544,7 @@ def procesar_datos_SGP_primaria_basica_media_detallada(fuerza_actualizacion=Fals
             "RECURSOS SIN EJECUTAR": df.loc[filtro_3053, "RECURSOS SIN EJECUTAR"].sum()
         }
         
-        filtro_3054 = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro == 3054)
+        filtro_3054 = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro == 3054)
         O2301172201202401690307103054 = {
             "NOMBRE": "Pago de Aportes para Pension del personal",
             "CONCEPTO": "O231010200101 Aportes a la seguridad social en pensiones publicas",
@@ -3557,7 +3555,7 @@ def procesar_datos_SGP_primaria_basica_media_detallada(fuerza_actualizacion=Fals
             "RECURSOS SIN EJECUTAR": df.loc[filtro_3054, "RECURSOS SIN EJECUTAR"].sum()
         }
         
-        filtro_3055 = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro == 3055)
+        filtro_3055 = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro == 3055)
         O2301172201202401690307103055 = {
             "NOMBRE": "Pago de Aportes para Pension del personal",
             "CONCEPTO": "O231010200101 Aportes a la seguridad social en pensiones publicas",
@@ -3568,7 +3566,7 @@ def procesar_datos_SGP_primaria_basica_media_detallada(fuerza_actualizacion=Fals
             "RECURSOS SIN EJECUTAR": df.loc[filtro_3055, "RECURSOS SIN EJECUTAR"].sum()
         }
         
-        filtro_3056 = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro == 3056)
+        filtro_3056 = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro == 3056)
         O2301172201202401690307103056 = {
             "NOMBRE": "Pago de Aportes para Cesantias del personal",
             "CONCEPTO": "O231010200301 Aportes de cesantias a fondos publicos",
@@ -3579,7 +3577,7 @@ def procesar_datos_SGP_primaria_basica_media_detallada(fuerza_actualizacion=Fals
             "RECURSOS SIN EJECUTAR": df.loc[filtro_3056, "RECURSOS SIN EJECUTAR"].sum()
         }
         
-        filtro_3057 = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro == 3057)
+        filtro_3057 = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro == 3057)
         O2301172201202401690307103057 = {
             "NOMBRE": "Pago de Aportes para Cesantias del personal",
             "CONCEPTO": "O231010200301 Aportes de cesantias a fondos publicos",
@@ -3590,7 +3588,7 @@ def procesar_datos_SGP_primaria_basica_media_detallada(fuerza_actualizacion=Fals
             "RECURSOS SIN EJECUTAR": df.loc[filtro_3057, "RECURSOS SIN EJECUTAR"].sum()
         }
         # Total FOMAG CSF (3052-3057)
-        filtro_fomag_csf = (df["Codigo"] == "2-100-I002") & (ultimos_cuatro.between(3052, 3057))
+        filtro_fomag_csf = (df["Codigo"].isin(["2-100-I002", "1-200-I038"])) & (ultimos_cuatro.between(3052, 3057))
         FOMAG_CSF = {
         "NOMBRE": "---",
         "CONCEPTO": "---",
